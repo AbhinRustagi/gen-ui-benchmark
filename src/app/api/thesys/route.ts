@@ -1,6 +1,5 @@
 import OpenAI from "openai";
 import { NextRequest } from "next/server";
-import { fromOpenAICompletion } from "@crayonai/stream";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 type ThreadId = string;
@@ -15,7 +14,7 @@ function getClient() {
 
 export async function POST(request: NextRequest) {
   const { prompt: latestMessage, threadId } = (await request.json()) as {
-    prompt: ChatCompletionMessageParam;
+    prompt: { id: string; role: string; content: string };
     threadId: ThreadId;
   };
 
@@ -31,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   const history = messageStore.get(threadId)!;
   if (latestMessage?.role === "user") {
-    history.push(latestMessage);
+    history.push({ role: "user", content: latestMessage.content });
   }
 
   const client = getClient();
@@ -41,27 +40,26 @@ export async function POST(request: NextRequest) {
     stream: true,
   });
 
-  // Collect assistant response to store in history
+  const encoder = new TextEncoder();
   let assistantContent = "";
-  const teedStream = new ReadableStream({
+
+  const readable = new ReadableStream({
     async start(controller) {
       for await (const chunk of stream) {
         const delta = chunk.choices[0]?.delta?.content;
         if (delta) {
           assistantContent += delta;
+          controller.enqueue(encoder.encode(delta));
         }
-        controller.enqueue(chunk);
       }
       history.push({ role: "assistant", content: assistantContent });
       controller.close();
     },
   });
 
-  const crayonStream = fromOpenAICompletion(teedStream as unknown as AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>);
-
-  return new Response(crayonStream as unknown as ReadableStream, {
+  return new Response(readable, {
     headers: {
-      "Content-Type": "text/event-stream",
+      "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
     },

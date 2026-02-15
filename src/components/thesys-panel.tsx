@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { C1Chat } from "@thesysai/genui-sdk";
+import { useEffect, useRef, useState } from "react";
+import { C1Component } from "@thesysai/genui-sdk";
 import "@crayonai/react-ui/styles/index.css";
 import { useMetrics, type Metrics } from "@/lib/metrics";
 
@@ -14,8 +14,11 @@ export function ThesysPanel({ prompt, onMetrics }: ThesysPanelProps) {
   const { metrics, startTimer, markFirstRender, markComplete, reset } =
     useMetrics();
   const lastPrompt = useRef<string | null>(null);
-  const observerRef = useRef<MutationObserver | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [response, setResponse] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const firstChunkReceived = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const threadIdRef = useRef(crypto.randomUUID());
 
   useEffect(() => {
     onMetrics(metrics);
@@ -24,37 +27,87 @@ export function ThesysPanel({ prompt, onMetrics }: ThesysPanelProps) {
   useEffect(() => {
     if (!prompt || prompt === lastPrompt.current) return;
     lastPrompt.current = prompt;
+
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     reset();
     startTimer();
+    setResponse("");
+    setIsStreaming(true);
+    firstChunkReceived.current = false;
 
-    // Watch for DOM mutations to detect first render and completion
-    if (observerRef.current) observerRef.current.disconnect();
+    (async () => {
+      try {
+        const res = await fetch("/api/thesys", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: { id: crypto.randomUUID(), role: "user", content: prompt },
+            threadId: threadIdRef.current,
+          }),
+          signal: controller.signal,
+        });
 
-    const observer = new MutationObserver(() => {
-      markFirstRender();
-      // Debounce: mark complete after mutations stop for 2 seconds
-      clearTimeout((observer as unknown as { timer?: ReturnType<typeof setTimeout> }).timer);
-      (observer as unknown as { timer?: ReturnType<typeof setTimeout> }).timer = setTimeout(() => {
+        if (!res.ok || !res.body) {
+          setIsStreaming(false);
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulated = "";
+
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const text = decoder.decode(value, { stream: true });
+          accumulated += text;
+
+          if (!firstChunkReceived.current) {
+            firstChunkReceived.current = true;
+            markFirstRender();
+          }
+
+          setResponse(accumulated);
+        }
+
         markComplete();
-      }, 2000);
-    });
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          console.error("Thesys API error:", err);
+        }
+      } finally {
+        setIsStreaming(false);
+      }
+    })();
 
-    observerRef.current = observer;
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
-    }
-
-    return () => observer.disconnect();
+    return () => controller.abort();
   }, [prompt, startTimer, markFirstRender, markComplete, reset]);
 
   return (
-    <div ref={containerRef} className="h-full w-full [&_.c1-chat]:h-full">
-      <C1Chat apiUrl="/api/thesys" />
+    <div className="h-full w-full overflow-y-auto p-4">
+      {!response && !isStreaming && (
+        <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+          Send a prompt to see Thesys C1&apos;s response
+        </div>
+      )}
+      {(response || isStreaming) && (
+        <>
+          <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3 mb-4">
+            {prompt}
+          </div>
+          <C1Component c1Response={response} isStreaming={isStreaming} />
+        </>
+      )}
+      {isStreaming && !response && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
+          Generating...
+        </div>
+      )}
     </div>
   );
 }
