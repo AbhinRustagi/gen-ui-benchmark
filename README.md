@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gen UI Benchmark
 
-## Getting Started
+Compare generative UI libraries side by side. Send the same prompt to three different approaches and see how they render, how fast they respond, and what they produce.
 
-First, run the development server:
+## The Contenders
+
+| Library | Approach |
+|---------|----------|
+| [Thesys C1](https://thesys.dev) | API middleware generates UI markup, SDK renders it |
+| [Tambo](https://tambo.co) | Register React components with Zod schemas, AI picks and streams props |
+| [Vercel AI SDK](https://ai-sdk.dev) | `streamText` with tool calls, client renders components from tool output |
+
+## Setup
+
+```bash
+npm install
+cp .env.local.example .env.local
+```
+
+Add your API keys to `.env.local`:
+
+- `THESYS_API_KEY` — from [thesys.dev](https://thesys.dev)
+- `NEXT_PUBLIC_TAMBO_API_KEY` — from [tambo.co](https://tambo.co)
+- `OPENAI_API_KEY` — from [platform.openai.com](https://platform.openai.com)
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How It Works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Type a prompt or click a preset (sales dashboard, comparison table, pie chart, etc.)
+- All three panels receive the same prompt simultaneously
+- Each panel shows time-to-first-render (TTFR) and total render time
+- Thesys generates its own UI from scratch; Tambo and Vercel AI SDK render the same shared React components (Chart, DataTable, InfoCard, Dashboard) so you can compare apples to apples on those two
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/YOUR_USERNAME/gen-ui-benchmark&env=THESYS_API_KEY,NEXT_PUBLIC_TAMBO_API_KEY,OPENAI_API_KEY)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Next.js 15 (App Router)
+- Tailwind CSS v4 + shadcn/ui
+- Recharts
+- TypeScript
