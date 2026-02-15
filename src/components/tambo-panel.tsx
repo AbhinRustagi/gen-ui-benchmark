@@ -19,11 +19,12 @@ function TamboChat({
   onMetrics: (metrics: Metrics) => void;
 }) {
   const { messages, isStreaming } = useTambo();
-  const { setValue, submit } = useTamboThreadInput();
+  const { value, setValue, submit } = useTamboThreadInput();
   const { metrics, startTimer, markFirstRender, markComplete, reset } =
     useMetrics();
   const lastPrompt = useRef<string | null>(null);
   const wasStreaming = useRef(false);
+  const pendingSubmit = useRef(false);
 
   useEffect(() => {
     onMetrics(metrics);
@@ -35,8 +36,16 @@ function TamboChat({
     reset();
     startTimer();
     setValue(prompt);
-    setTimeout(() => submit(), 100);
-  }, [prompt, setValue, submit, reset, startTimer]);
+    pendingSubmit.current = true;
+  }, [prompt, setValue, reset, startTimer]);
+
+  // Wait for React state to flush before submitting
+  useEffect(() => {
+    if (pendingSubmit.current && value === lastPrompt.current) {
+      pendingSubmit.current = false;
+      submit();
+    }
+  }, [value, submit]);
 
   useEffect(() => {
     if (isStreaming && !wasStreaming.current) {

@@ -43,7 +43,7 @@ export function BenchmarkShell() {
     (panelId: PanelId) => (metrics: Metrics) => {
       setMetricsMap((prev) => ({ ...prev, [panelId]: metrics }));
     },
-    []
+    [],
   );
 
   const handleReset = useCallback(() => {

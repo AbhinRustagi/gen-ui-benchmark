@@ -1,5 +1,10 @@
 import OpenAI from "openai";
 import { NextRequest } from "next/server";
+import { fromOpenAICompletion } from "@crayonai/stream";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+
+type ThreadId = string;
+const messageStore = new Map<ThreadId, ChatCompletionMessageParam[]>();
 
 function getClient() {
   return new OpenAI({
@@ -9,30 +14,55 @@ function getClient() {
 }
 
 export async function POST(request: NextRequest) {
-  const { messages } = await request.json();
+  const { prompt: latestMessage, threadId } = (await request.json()) as {
+    prompt: ChatCompletionMessageParam;
+    threadId: ThreadId;
+  };
 
-  const stream = await getClient().chat.completions.create({
+  if (!messageStore.has(threadId)) {
+    messageStore.set(threadId, [
+      {
+        role: "system",
+        content:
+          "You are a helpful UI generator. Generate interactive, visually appealing UI components based on user requests.",
+      },
+    ]);
+  }
+
+  const history = messageStore.get(threadId)!;
+  if (latestMessage?.role === "user") {
+    history.push(latestMessage);
+  }
+
+  const client = getClient();
+  const stream = await client.chat.completions.create({
     model: "c1-nightly",
-    messages,
+    messages: history,
     stream: true,
   });
 
-  const encoder = new TextEncoder();
-  const readable = new ReadableStream({
+  // Collect assistant response to store in history
+  let assistantContent = "";
+  const teedStream = new ReadableStream({
     async start(controller) {
       for await (const chunk of stream) {
-        const data = JSON.stringify(chunk);
-        controller.enqueue(encoder.encode(`data: ${data}\n\n`));
+        const delta = chunk.choices[0]?.delta?.content;
+        if (delta) {
+          assistantContent += delta;
+        }
+        controller.enqueue(chunk);
       }
-      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      history.push({ role: "assistant", content: assistantContent });
       controller.close();
     },
   });
 
-  return new Response(readable, {
+  const crayonStream = fromOpenAICompletion(teedStream as unknown as AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>);
+
+  return new Response(crayonStream as unknown as ReadableStream, {
     headers: {
       "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
+      "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
     },
   });
