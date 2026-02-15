@@ -1,13 +1,15 @@
 # Gen UI Benchmark
 
+This project was bootstrapped using AI-assisted code generation to quickly evaluate generative UI frameworks. The focus of this experiment was on architecture, testing different approaches, and drawing insights from each framework’s behavior.
+
 Compare generative UI libraries side by side. Send the same prompt to three different approaches and see how they render, how fast they respond, and what they produce.
 
 ## The Contenders
 
-| Library | Approach |
-|---------|----------|
-| [Thesys C1](https://thesys.dev) | API middleware generates UI markup, SDK renders it |
-| [Tambo](https://tambo.co) | Register React components with Zod schemas, AI picks and streams props |
+| Library                             | Approach                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| [Thesys C1](https://thesys.dev)     | API middleware generates UI markup, SDK renders it                       |
+| [Tambo](https://tambo.co)           | Register React components with Zod schemas, AI picks and streams props   |
 | [Vercel AI SDK](https://ai-sdk.dev) | `streamText` with tool calls, client renders components from tool output |
 
 ## Setup
