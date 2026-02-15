@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { TamboProvider, useTambo, useTamboThreadInput } from "@tambo-ai/react";
+import type { TamboComponentContent } from "@tambo-ai/react";
 import { tamboComponents } from "@/components/shared-components/tambo-registry";
 import { useMetrics, type Metrics } from "@/lib/metrics";
 
@@ -34,7 +35,6 @@ function TamboChat({
     reset();
     startTimer();
     setValue(prompt);
-    // Small delay to ensure value is set before submitting
     setTimeout(() => submit(), 100);
   }, [prompt, setValue, submit, reset, startTimer]);
 
@@ -59,38 +59,35 @@ function TamboChat({
         <div key={message.id} className="space-y-2">
           {message.role === "user" ? (
             <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
-              {Array.isArray(message.content)
-                ? message.content
-                    .filter(
-                      (part): part is { type: "text"; text: string } =>
-                        typeof part === "object" &&
-                        part !== null &&
-                        "type" in part &&
-                        part.type === "text"
-                    )
-                    .map((part, i) => <p key={i}>{part.text}</p>)
-                : String(message.content)}
+              {message.content
+                .filter(
+                  (block): block is { type: "text"; text: string } =>
+                    "type" in block && block.type === "text"
+                )
+                .map((block, i) => (
+                  <p key={i}>{block.text}</p>
+                ))}
             </div>
           ) : (
-            <div className="space-y-2">
-              {Array.isArray(message.content)
-                ? message.content
-                    .filter(
-                      (part): part is { type: "text"; text: string } =>
-                        typeof part === "object" &&
-                        part !== null &&
-                        "type" in part &&
-                        part.type === "text"
-                    )
-                    .map((part, i) => (
-                      <p key={i} className="text-sm">
-                        {part.text}
-                      </p>
-                    ))
-                : message.content && (
-                    <p className="text-sm">{String(message.content)}</p>
-                  )}
-              {message.renderedComponent}
+            <div className="space-y-3">
+              {message.content.map((block, i) => {
+                if ("type" in block && block.type === "text") {
+                  return (
+                    <p key={i} className="text-sm">
+                      {(block as { text: string }).text}
+                    </p>
+                  );
+                }
+                if ("type" in block && block.type === "component") {
+                  const componentBlock = block as TamboComponentContent;
+                  if (componentBlock.renderedComponent) {
+                    return (
+                      <div key={i}>{componentBlock.renderedComponent}</div>
+                    );
+                  }
+                }
+                return null;
+              })}
             </div>
           )}
         </div>

@@ -1,15 +1,17 @@
 import OpenAI from "openai";
 import { NextRequest } from "next/server";
 
-const client = new OpenAI({
-  apiKey: process.env.THESYS_API_KEY,
-  baseURL: "https://api.thesys.dev/v1/embed",
-});
+function getClient() {
+  return new OpenAI({
+    apiKey: process.env.THESYS_API_KEY,
+    baseURL: "https://api.thesys.dev/v1/embed",
+  });
+}
 
 export async function POST(request: NextRequest) {
   const { messages } = await request.json();
 
-  const stream = await client.chat.completions.create({
+  const stream = await getClient().chat.completions.create({
     model: "c1-nightly",
     messages,
     stream: true,
