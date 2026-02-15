@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { C1Component } from "@thesysai/genui-sdk";
+import { C1Component, ThemeProvider } from "@thesysai/genui-sdk";
 import "@crayonai/react-ui/styles/index.css";
 import { useMetrics, type Metrics } from "@/lib/metrics";
 
@@ -100,7 +100,9 @@ export function ThesysPanel({ prompt, onMetrics }: ThesysPanelProps) {
           <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3 mb-4">
             {prompt}
           </div>
-          <C1Component c1Response={response} isStreaming={isStreaming} />
+          <ThemeProvider mode="dark">
+            <C1Component c1Response={response} isStreaming={isStreaming} />
+          </ThemeProvider>
         </>
       )}
       {isStreaming && !response && (
