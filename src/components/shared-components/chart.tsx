@@ -166,7 +166,7 @@ export function DataTable({ title, columns, rows }: DataTableProps) {
                 key={rowIndex}
                 className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors"
               >
-                {row.map((cell, cellIndex) => (
+                {(Array.isArray(row) ? row : []).map((cell, cellIndex) => (
                   <td key={cellIndex} className="px-4 py-2.5">
                     {cell}
                   </td>
