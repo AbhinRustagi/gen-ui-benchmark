@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { PromptBar } from "./prompt-bar";
 import { ThesysPanel } from "./thesys-panel";
 import { TamboPanel } from "./tambo-panel";
@@ -39,10 +39,15 @@ export function BenchmarkShell() {
     setRunCount((c) => c + 1);
   }, []);
 
-  const handleMetrics = useCallback(
-    (panelId: PanelId) => (metrics: Metrics) => {
-      setMetricsMap((prev) => ({ ...prev, [panelId]: metrics }));
-    },
+  const metricsCallbacks = useMemo(
+    () => ({
+      thesys: (metrics: Metrics) =>
+        setMetricsMap((prev) => ({ ...prev, thesys: metrics })),
+      tambo: (metrics: Metrics) =>
+        setMetricsMap((prev) => ({ ...prev, tambo: metrics })),
+      vercel: (metrics: Metrics) =>
+        setMetricsMap((prev) => ({ ...prev, vercel: metrics })),
+    }),
     [],
   );
 
@@ -108,19 +113,19 @@ export function BenchmarkShell() {
               {panel.id === "thesys" && (
                 <ThesysPanel
                   prompt={prompt}
-                  onMetrics={handleMetrics("thesys")}
+                  onMetrics={metricsCallbacks.thesys}
                 />
               )}
               {panel.id === "tambo" && (
                 <TamboPanel
                   prompt={prompt}
-                  onMetrics={handleMetrics("tambo")}
+                  onMetrics={metricsCallbacks.tambo}
                 />
               )}
               {panel.id === "vercel" && (
                 <VercelAIPanel
                   prompt={prompt}
-                  onMetrics={handleMetrics("vercel")}
+                  onMetrics={metricsCallbacks.vercel}
                 />
               )}
             </div>
