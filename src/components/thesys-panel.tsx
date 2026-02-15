@@ -83,9 +83,10 @@ export function ThesysPanel({ prompt, onMetrics }: ThesysPanelProps) {
         setIsStreaming(false);
       }
     })();
-
-    return () => controller.abort();
-  }, [prompt, startTimer, markFirstRender, markComplete, reset]);
+    // Abort is managed by abortRef at the top of the effect, not by cleanup.
+    // Cleanup abort would kill the request on React strict mode double-mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompt]);
 
   return (
     <div className="h-full w-full overflow-y-auto p-4">
