@@ -1,9 +1,10 @@
-import { streamText } from "ai";
+import { streamText, convertToModelMessages } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
 
 export async function POST(request: Request) {
-  const { messages } = await request.json();
+  const { messages: uiMessages } = await request.json();
+  const messages = await convertToModelMessages(uiMessages);
 
   const result = streamText({
     model: openai("gpt-4o"),
