@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 
   const client = getClient();
   const stream = await client.chat.completions.create({
-    model: "c1-nightly",
+    model: "c1/anthropic/claude-3.7-sonnet/v-20250709",
     messages: history,
     stream: true,
   });

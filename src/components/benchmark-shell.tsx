@@ -1,23 +1,21 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
-import { PromptBar } from "./prompt-bar";
-import { ThesysPanel } from "./thesys-panel";
-import { TamboPanel } from "./tambo-panel";
-import { VercelAIPanel } from "./vercel-ai-panel";
-import { MetricsDisplay } from "./metrics-display";
 import { Button } from "@/components/ui/button";
 import type { Metrics } from "@/lib/metrics";
 import { RotateCcw } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { MetricsDisplay } from "./metrics-display";
+import { PromptBar } from "./prompt-bar";
+import { TamboPanel } from "./tambo-panel";
+import { ThesysPanel } from "./thesys-panel";
 
 const EMPTY_METRICS: Metrics = { timeToFirstRender: null, totalTime: null };
 
-type PanelId = "thesys" | "tambo" | "vercel";
+type PanelId = "thesys" | "tambo";
 
 const panels: { id: PanelId; name: string; url: string }[] = [
   { id: "thesys", name: "Thesys C1", url: "https://thesys.dev" },
   { id: "tambo", name: "Tambo", url: "https://tambo.co" },
-  { id: "vercel", name: "Vercel AI SDK", url: "https://ai-sdk.dev" },
 ];
 
 export function BenchmarkShell() {
@@ -25,7 +23,6 @@ export function BenchmarkShell() {
   const [metricsMap, setMetricsMap] = useState<Record<PanelId, Metrics>>({
     thesys: EMPTY_METRICS,
     tambo: EMPTY_METRICS,
-    vercel: EMPTY_METRICS,
   });
   const [runCount, setRunCount] = useState(0);
 
@@ -33,7 +30,6 @@ export function BenchmarkShell() {
     setMetricsMap({
       thesys: EMPTY_METRICS,
       tambo: EMPTY_METRICS,
-      vercel: EMPTY_METRICS,
     });
     setPrompt(newPrompt);
     setRunCount((c) => c + 1);
@@ -45,8 +41,6 @@ export function BenchmarkShell() {
         setMetricsMap((prev) => ({ ...prev, thesys: metrics })),
       tambo: (metrics: Metrics) =>
         setMetricsMap((prev) => ({ ...prev, tambo: metrics })),
-      vercel: (metrics: Metrics) =>
-        setMetricsMap((prev) => ({ ...prev, vercel: metrics })),
     }),
     [],
   );
@@ -56,7 +50,6 @@ export function BenchmarkShell() {
     setMetricsMap({
       thesys: EMPTY_METRICS,
       tambo: EMPTY_METRICS,
-      vercel: EMPTY_METRICS,
     });
     setRunCount((c) => c + 1);
   }, []);
@@ -90,7 +83,7 @@ export function BenchmarkShell() {
       </header>
 
       {/* Panels */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 min-h-0">
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 min-h-0">
         {panels.map((panel) => (
           <div
             key={`${panel.id}-${runCount}`}
@@ -122,12 +115,12 @@ export function BenchmarkShell() {
                   onMetrics={metricsCallbacks.tambo}
                 />
               )}
-              {panel.id === "vercel" && (
+              {/* {panel.id === "vercel" && (
                 <VercelAIPanel
                   prompt={prompt}
                   onMetrics={metricsCallbacks.vercel}
                 />
-              )}
+              )} */}
             </div>
           </div>
         ))}
