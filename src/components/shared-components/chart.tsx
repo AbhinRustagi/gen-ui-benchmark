@@ -39,6 +39,17 @@ export interface ChartProps {
 }
 
 export function Chart({ title, type, data }: ChartProps) {
+  if (!data?.length) {
+    return (
+      <div className="w-full space-y-3">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <div className="h-64 w-full flex items-center justify-center text-sm text-muted-foreground">
+          Loading chart...
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-3">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -123,6 +134,15 @@ export interface DataTableProps {
 }
 
 export function DataTable({ title, columns, rows }: DataTableProps) {
+  if (!columns?.length) {
+    return (
+      <div className="w-full space-y-3">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <div className="text-sm text-muted-foreground">Loading table...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-3">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -141,7 +161,7 @@ export function DataTable({ title, columns, rows }: DataTableProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, rowIndex) => (
+            {(rows ?? []).map((row, rowIndex) => (
               <tr
                 key={rowIndex}
                 className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors"
@@ -173,7 +193,7 @@ export function InfoCard({ title, description, stats }: InfoCardProps) {
         <h3 className="text-base font-semibold">{title}</h3>
         <p className="text-sm text-muted-foreground mt-1">{description}</p>
       </div>
-      {stats.length > 0 && (
+      {stats?.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {stats.map((stat) => (
             <div
@@ -205,7 +225,7 @@ export function Dashboard({ title, stats, chart }: DashboardProps) {
     <div className="w-full space-y-4">
       <h3 className="text-base font-semibold">{title}</h3>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((stat) => (
+        {(stats ?? []).map((stat) => (
           <div
             key={stat.label}
             className="rounded-lg border border-border p-4 text-center"
@@ -215,7 +235,9 @@ export function Dashboard({ title, stats, chart }: DashboardProps) {
           </div>
         ))}
       </div>
-      <Chart title={chart.title} type={chart.type} data={chart.data} />
+      {chart && (
+        <Chart title={chart.title} type={chart.type} data={chart.data} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { TamboProvider, useTambo, useTamboThreadInput } from "@tambo-ai/react";
+import {
+  TamboProvider,
+  useTambo,
+  useTamboThreadInput,
+  ComponentRenderer,
+} from "@tambo-ai/react";
 import type { TamboComponentContent } from "@tambo-ai/react";
 import { tamboComponents } from "@/components/shared-components/tambo-registry";
 import { useMetrics, type Metrics } from "@/lib/metrics";
@@ -18,7 +23,7 @@ function TamboChat({
   prompt: string | null;
   onMetrics: (metrics: Metrics) => void;
 }) {
-  const { messages, isStreaming } = useTambo();
+  const { messages, isStreaming, currentThreadId } = useTambo();
   const { value, setValue, submit } = useTamboThreadInput();
   const { metrics, startTimer, markFirstRender, markComplete, reset } =
     useMetrics();
@@ -89,11 +94,19 @@ function TamboChat({
                 }
                 if ("type" in block && block.type === "component") {
                   const componentBlock = block as TamboComponentContent;
-                  if (componentBlock.renderedComponent) {
-                    return (
-                      <div key={i}>{componentBlock.renderedComponent}</div>
-                    );
-                  }
+                  return (
+                    <ComponentRenderer
+                      key={componentBlock.id ?? i}
+                      content={componentBlock}
+                      threadId={currentThreadId}
+                      messageId={message.id}
+                      fallback={
+                        <div className="text-sm text-muted-foreground">
+                          Unknown component: {componentBlock.name}
+                        </div>
+                      }
+                    />
+                  );
                 }
                 return null;
               })}
